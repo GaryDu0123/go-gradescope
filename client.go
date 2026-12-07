@@ -7,7 +7,6 @@ import (
 	"fmt"
 	"io"
 	"net/http"
-	"net/http/cookiejar"
 	"net/url"
 	"regexp"
 	"strings"
@@ -92,22 +91,10 @@ func (c *Client) Login(ctx context.Context, email, password string) (*Session, e
 	if email == "" || password == "" {
 		return nil, errors.New("gradescope: email and password are required")
 	}
-	jar, err := cookiejar.New(nil)
+	state, err := c.newSession(nil)
 	if err != nil {
 		return nil, err
 	}
-	httpClient := &http.Client{
-		Jar:       jar,
-		Timeout:   c.timeout,
-		Transport: c.transport,
-		CheckRedirect: func(req *http.Request, via []*http.Request) error {
-			if !sameOrigin(req.URL, c.origin) || len(via) >= 10 {
-				return http.ErrUseLastResponse
-			}
-			return nil
-		},
-	}
-	state := &sessionState{origin: c.origin, http: httpClient}
 	home, err := state.request(ctx, http.MethodGet, "/", nil, nil)
 	if err != nil {
 		return nil, err
